@@ -49,7 +49,7 @@ if(!calm.matches) setInterval(()=>{ if(!document.hidden) askSky(); },400);
 const PAGE=24;
 let cat='',shown=PAGE;
 const picked=new Set();
-const nameOf=u=>u.includes('steampowered')?'Slotbound 스팀':u.includes('whopdwho')?'@whopdwho':u.includes('ai.forge.kr')?'@ai.forge.kr':u.includes('pebbles_dev')?'@pebbles_dev':u.includes('motionbykrit')?'@motionbykrit':'@zun_it_';
+const nameOf=u=>u.startsWith('https://x.com/')?'X @'+u.split('/')[3]:u.includes('steampowered')?'Slotbound 스팀':u.includes('whopdwho')?'@whopdwho':u.includes('ai.forge.kr')?'@ai.forge.kr':u.includes('pebbles_dev')?'@pebbles_dev':u.includes('motionbykrit')?'@motionbykrit':'@zun_it_';
 const found=()=>{ const q=$('q').value.trim().toLowerCase().replace(/\s+/g,'');
   return TECHS.map((t,i)=>[t,i]).filter(([t])=>(!cat||t[0]===cat)&&(!q||(t[0]+t[1]+t[2]+t[3]).toLowerCase().replace(/\s+/g,'').includes(q)||(q==='최적화'&&t[0]==='성능'))); };
 function cats(){
@@ -58,7 +58,7 @@ function cats(){
 function list(){
   const f=found();
   $('count').textContent=f.length?`${f.length}개. 마음에 드는 걸 여러 개 누르면 프롬프트로 묶어 줘`:'찾는 기법이 없어. 다른 말로 찾아봐';
-  $('list').innerHTML=f.slice(0,shown).map(([t,i])=>`<div class="tech px${picked.has(i)?' on':''}"><button data-i="${i}" aria-pressed="${picked.has(i)}"><b>${esc(t[1])}${t[2]&&t[2]!==t[1]?`<em>${esc(t[2])}</em>`:''}</b><span>${esc(t[3])}</span></button><div class="src">${t[4].map((u,k)=>`<a href="${u}" target="_blank" rel="noopener" aria-label="${esc(t[1])} 출처 ${nameOf(u)}">${u.includes('steam')?'스팀':'릴스'}${t[4].length>1?k+1:''}</a>`).join('')}</div></div>`).join('');
+  $('list').innerHTML=f.slice(0,shown).map(([t,i])=>`<div class="tech px${picked.has(i)?' on':''}"><button data-i="${i}" aria-pressed="${picked.has(i)}"><b>${esc(t[1])}${t[2]&&t[2]!==t[1]?`<em>${esc(t[2])}</em>`:''}</b><span>${esc(t[3])}</span></button><div class="src">${t[4].map((u,k)=>`<a href="${u}" target="_blank" rel="noopener" aria-label="${esc(t[1])} 출처 ${nameOf(u)}">${u.includes('steam')?'스팀':u.startsWith('https://x.com/')?'X 글':'릴스'}${t[4].length>1?k+1:''}</a>`).join('')}</div></div>`).join('');
   $('more').hidden=f.length<=shown;
 }
 function bar(){ $('bar').hidden=!picked.size; $('picked').textContent=`${picked.size}개 골랐어`; $('copy').textContent='프롬프트 복사'; }
@@ -82,5 +82,5 @@ $('copy').onclick=async()=>{
 };
 cats(); list();
 $('videos').innerHTML=VIDEOS.map(([n,u])=>`<li><a class="px" href="${u}" target="_blank" rel="noopener">${esc(n)}</a></li>`).join('');
-$('credit').textContent=`기법 출처: 인스타그램 @zun_it_, @ai.forge.kr, @motionbykrit, @pebbles_dev, @whopdwho, 그리고 스팀 게임 Slotbound. 설명은 새로 풀어 썼어. 릴스 링크가 없는 성능 기법 ${TECHS.filter(t=>!t[4].length).length}개는 널리 쓰이는 기본기를 따로 보탠 거야.`;
+$('credit').textContent=`기법 출처: 인스타그램 @zun_it_, @ai.forge.kr, @motionbykrit, @pebbles_dev, @whopdwho, X의 @gognaa, @Gsimone, @_papeRabbit, @ToastDevv 등, 그리고 스팀 게임 Slotbound. 설명은 새로 풀어 썼어. 링크가 없는 성능 기법 ${TECHS.filter(t=>!t[4].length).length}개는 널리 쓰이는 기본기를 따로 보탠 거야.`;
 }
