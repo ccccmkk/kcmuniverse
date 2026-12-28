@@ -43,7 +43,7 @@ const TECHS=[
 ["조작감", "관성 이동", "momentum movement", "바로 멈추거나 최고 속도가 되지 않고 가속과 감속을 거친다", ["https://x.com/gognaa/status/2137243973186093369"]],
 ["조작감", "조작 먼저, 효과 나중", "controls before effects", "굼뜬 조작은 흔들림으로 못 가리니 조작 반응부터 맞춘다", ["https://x.com/benezranson/status/2137296856346509499"]],
 ["조작감", "스프링에 매단 무기", "weapon on a spring", "손과 무기를 몸에 용수철로 이어 한 박자 늦게 흔들리게 한다", ["https://x.com/Gsimone/status/2115885855730733141"]],
-["조작감", "늦게 따라오는 무게감", "lag sells weight", "빠르게 하는 것보다 조금 늦게 따라오게 하는 쪽이 더 무거워 보인다", ["https://x.com/boardyai/status/2115886086811779381", "https://x.com/Gsimone/status/2115885855730733141"]],
+["조작감", "늦게 따라오는 무게감", "lag sells weight", "빠르게 하는 것보다 조금 늦게 따라오게 하는 쪽이 더 무거워 보인다", ["https://x.com/Gsimone/status/2115885855730733141"]],
 ["화면과 피드백", "고스트 바", "ghost bar", "깎인 체력을 잠깐 남겼다가 0.4초 늦게 따라 줄인다", ["https://www.instagram.com/pebbles_dev/reel/DdhLtbTlTRG/"]],
 ["화면과 피드백", "체력바 색 단계", "threshold color", "절반에서 주황, 4분의 1에서 빨강으로 바꾼다", ["https://www.instagram.com/pebbles_dev/reel/DdhLtbTlTRG/"]],
 ["화면과 피드백", "버튼 상태 트윈", "button tween", "평소, 올렸을 때, 눌렀을 때를 부드럽게 잇는다", ["https://www.instagram.com/pebbles_dev/reel/DdOe0vmHD4Z/"]],
