@@ -20,6 +20,16 @@ export async function loadGecko(progress){
   return {m,tex,at:n=>{const[o,l,t]=m.a[n];return new A[t](buf.buffer,o,l)}};
 }
 
+// 모서리 넘기: 이어진 두세 면을 x축 방향으로 펼친 한 평면에서 걷고, 그릴 때만 접는다.
+// folds: [{e: 모서리 x, a: 접는 각(+ 안쪽 모서리, - 바깥 모서리)}], back이면 지금 면이 모서리 뒤쪽(x가 큰 쪽)이다
+export function bend(F,back,x,rho,out){
+  let s=back?-x:x; const n=F.length; let P0=0,P1=0,ph=0,sp=null,bump=0;
+  for(let k=0;k<n;k++){ const f=F[back?n-1-k:k],e=back?-f.e:f.e,r0=f.a>0?rho:rho*.55,a0=e-r0; if(sp===null){ if(s<=a0){ P0=s; sp=s; break; } P0=a0; sp=a0; } else { const m=Math.min(s,a0)-sp; P0+=Math.cos(ph)*m; P1+=Math.sin(ph)*m; sp=Math.min(s,a0); if(s<=a0) break; }
+    const sg=Math.sign(f.a),r=r0/Math.tan(Math.abs(f.a)/2),t=Math.min(1,(s-a0)/(2*r0)),q=ph+f.a*t; P0+=sg*r*(-Math.sin(ph)+Math.sin(q)); P1+=sg*r*(Math.cos(ph)-Math.cos(q)); if(sg<0) bump=.42*r0*Math.sin(Math.PI*t)*(rho>.5?1:0); ph=q; sp=e+r0; if(s<=sp){ sp=s; break; } }
+  if(sp===null) P0=s; else if(s>sp){ P0+=Math.cos(ph)*(s-sp); P1+=Math.sin(ph)*(s-sp); }
+  out.x=back?-P0:P0; out.y=P1; out.a=back?-ph:ph; out.b=bump; return out; }
+const BO={x:0,y:0,a:0,b:0};
+
 export class Gecko{
   constructor(d){
     const {m,tex,at}=d; this.m=m;
@@ -70,23 +80,28 @@ export class Gecko{
     // 상태
     this.h=0; this.v=0; this.turn=0; this.phase=0; this.time=Math.random()*50; this.air=0; this.crouch=0; this.lift=0;
     this.look={y:0,p:0,r:0}; this.lookT={y:0,p:0,r:0}; this.lookK=5; this.lookAt=null; this.mouth=0; this.mouthT=0; this.tong={e:0,to:V()}; this.wag=0; this.breath=1; this.lunge=0;
-    this.pupil=.3; this.pupilT=.3; this.scale=1; this.groundY=null;
+    this.pupil=.3; this.pupilT=.3; this.scale=1; this.plump=0; this.groundY=null;
     this.p=m.bones.slice(0,15).map(b=>V(b[0]-this.rest[CHEST].x,0,0));
     this.legs=LEGS.map(l=>{ const S=this.rest[l.b],E=this.rest[l.b+1],W=this.rest[l.b+2]; return {...l,S,E,W,a:S.distanceTo(E),c:E.distanceTo(W),d1:V().subVectors(E,S).normalize(),d2:V().subVectors(W,E).normalize(),
       f:V(W.x-this.rest[CHEST].x,0,W.z),yaw:0,t:1,from:V(),to:V(),y0:0,y1:0,fy:0,dur:.2}; });
   }
   // 지금 가슴 위치를 원점으로 frame을 다시 잡는다(점프 전, 면을 옮길 때)
-  rebase(){
+  rebase(ang=this.h){
+    this.folds=null; const h0=this.h; this.h=ang;
     const c=this.p[CHEST].clone(); c.y=0; const o=V(c.x,0,c.z),qy=Q().setFromAxisAngle(Y,this.h),inv=qy.clone().invert();
     this.frame.updateMatrixWorld(); this.frame.position.copy(this.frame.localToWorld(o)); this.frame.quaternion.multiply(qy);
     for(const k of this.p){ const y=k.y; k.y=0; k.sub(c).applyQuaternion(inv); k.y=y; }
     for(const l of this.legs){ for(const f of [l.f,l.from,l.to]) f.sub(c).applyQuaternion(inv); l.yaw-=this.h; l.y0-=this.h; l.y1-=this.h; }
-    this.h=0; this.frame.updateMatrixWorld();
+    this.h=h0-ang; this.frame.updateMatrixWorld();
   }
-  place(pos,quat){ this.frame.position.copy(pos); this.frame.quaternion.copy(quat); this.frame.updateMatrixWorld(); this.h=0;
+  place(pos,quat){ this.folds=null; this.frame.position.copy(pos); this.frame.quaternion.copy(quat); this.frame.updateMatrixWorld(); this.h=0;
     this.p.forEach((k,i)=>k.set(this.m.bones[i][0]-this.rest[CHEST].x,0,0)); for(const l of this.legs){ l.t=1; this.home(l,l.f); l.yaw=0; } }
+  // 펼친 좌표 v(x,y,z)를 접어서 제자리로. 돌려주는 값은 그 자리의 기울기
+  fold(v,rho=2.3){ if(!this.folds) return 0; const o=bend(this.folds,this.fback,v.x,rho,BO),y=v.y+o.b; v.x=o.x-Math.sin(o.a)*y; v.y=o.y+Math.cos(o.a)*y; return o.a; }
+  // 가슴이 모서리를 다 넘으면 기준 면을 새 면으로 바꾼다. 펼친 좌표는 그대로라 몸이 튀지 않는다
+  flip(){ const o=bend(this.folds,false,1e3,.01,{}),c=Math.cos(o.a),s=Math.sin(o.a); const m=new T.Matrix4().makeRotationZ(o.a); m.setPosition(o.x-c*1e3,o.y-s*1e3,0); this.frame.updateMatrix(); m.premultiply(this.frame.matrix); m.decompose(this.frame.position,this.frame.quaternion,t1); this.fback=true; this.frame.updateMatrixWorld(true); }
   toLocal(w,o=V()){ return this.frame.worldToLocal(o.copy(w)); }
-  chest(o=V()){ return this.frame.localToWorld(o.copy(this.p[CHEST]).setY(.8)); }
+  chest(o=V()){ o.copy(this.p[CHEST]).setY(.8); this.fold(o); return this.frame.localToWorld(o); }
   headPos(o=V()){ return this.bones[HEAD].getWorldPosition(o); }
   mouthPos(o=V()){ return this.bones[HEAD].localToWorld(o.set(3.3,-.2,0)); }
   heading(){ return this.h; }
@@ -99,11 +114,12 @@ export class Gecko{
     // 1. 가슴이 앞장서고 등과 꼬리는 끌려온다
     this.h+=this.turn*dt; const sp=this.v+this.lunge;
     if(air<.5){ C.x+=Math.cos(this.h)*sp*dt; C.z-=Math.sin(this.h)*sp*dt; }
-    this.phase+=dt*(1.2+Math.abs(this.v)*2.1)*(this.v>.05?1:0);
+    this.phase+=dt*(.5+Math.abs(this.v)*1.75)*(this.v>.05?1:0);
     const CH=this.m.bones;
     const link=(i,j,max,k=0)=>{ // i가 j를 따라간다. 관절마다 꺾임 한계
       const L=Math.abs(CH[j][0]-CH[i][0]),a=p[i],b=p[j]; let ang=Math.atan2(-(b.z-a.z),b.x-a.x); const ref=j===CHEST?this.h:Math.atan2(-(p[j+1].z-b.z),p[j+1].x-b.x);
-      let d=clamp(wrap(ang-ref),-max,max); if(k) d*=1-k; ang=ref+d; a.x=b.x-Math.cos(ang)*L; a.z=b.z+Math.sin(ang)*L; };
+      let d=clamp(wrap(ang-ref),-max,max); if(k) d*=1-k; ang=ref+d; a.x=b.x-Math.cos(ang)*L; a.z=b.z+Math.sin(ang)*L;
+      if(this.collide?.(a,i>=TAIL?(i<=TAIL+1?2.5:1.75):.62-.05*(TAIL-i))){ const dx=a.x-b.x,dz=a.z-b.z,q=Math.hypot(dx,dz)||1; a.x=b.x+dx/q*L; a.z=b.z+dz/q*L; } };
     const relax=(this.v>.05?.4:.12)*dt+air*dt*7; for(let i=CHEST-1;i>=0;i--) link(i,i+1,i>=TAIL?.19:.27,i>=TAIL?relax:relax*.6);
     // 목과 머리는 시선이 이끈다
     const lk=this.look,lt=this.lookT;
@@ -111,46 +127,52 @@ export class Gecko{
     for(const k of 'ypr') lk[k]=damp(lk[k],lt[k],this.lookK,dt);
     const na=this.h+lk.y*.42,ha=this.h+lk.y; p[NECK].x=C.x+Math.cos(na)*1.1; p[NECK].z=C.z-Math.sin(na)*1.1; const ma=this.h+lk.y*.72; p[HEAD].x=p[NECK].x+Math.cos(ma)*.75; p[HEAD].z=p[NECK].z-Math.sin(ma)*.75;
     // 2. 높이: 받침 높이에 맞추고, 바위 끝에서는 꼬리가 늘어진다
-    const gy=k=>this.groundY&&air<.3?this.groundY(k):0, br=Math.sin(T0*1.9)*.022*this.breath;
-    const base=-.10+.10*smooth(this.v/3)-.24*this.crouch+this.lift;
-    for(let i=0;i<=CHEST;i++) p[i].ty=gy(p[i]);
+    const gy=k=>this.groundY&&air<.3?this.groundY(k):0, wide=(k,w)=>{ const c=Math.cos(this.h)*w,s=Math.sin(this.h)*w; let m=gy(k); for(const q of [1,-1]){ t4.set(k.x+s*q,0,k.z+c*q); const y=gy(t4); if(y>m&&y<m+1.2) m=y; } return m; }, br=Math.sin(T0*1.9)*.022*this.breath;
+    const base=-.03+.05*smooth(this.v/3)-.13*this.crouch+this.lift;
+    for(let i=0;i<=CHEST;i++) p[i].ty=wide(p[i],i>=TAIL?.75:.1); { let tip=true; for(let i=0;i<TAIL;i++){ if(p[i].ty>-.8){ tip=false; continue; } if(!tip) p[i].ty=0; else { t4.lerpVectors(p[i],p[i+1],.75); const y=gy(t4); if(y>-.8) p[i].ty=Math.max(y,0); } } } // 끝에서부터 공중에 뜬 마디만 늘어뜨린다
     C.y=damp(C.y,base+Math.max(C.ty,-.3),14,dt);
-    for(let i=CHEST-1;i>=0;i--){ const L=Math.abs(CH[i+1][0]-CH[i][0]),slope=i>=TAIL?.25:.8; let y=i>=TAIL?base+Math.max(p[i].ty,-.5):p[i].ty+(i<4?.02:0)+air*(.9-.12*Math.abs(i-3)); y=clamp(y,p[i+1].y-L*slope,p[i+1].y+L*slope); p[i].y=damp(p[i].y,y,i>=TAIL?14:9,dt); }
+    for(let i=CHEST-1;i>=0;i--){ const L=Math.abs(CH[i+1][0]-CH[i][0]),slope=i>=TAIL?.25:.8; let y=i>=TAIL?base+Math.max(p[i].ty,-.12):p[i].ty+(i<4?.02:0)+air*(.9-.12*Math.abs(i-3)); y=clamp(y,p[i+1].y-L*slope,p[i+1].y+L*slope); p[i].y=damp(p[i].y,y,i>=TAIL?14:9,dt); }
+    // 턱이 바닥을 파고들지 않게: 주둥이와 턱 밑의 받침 높이를 보고 고개를 든다
+    if(air<.3){ let need=-9; for(const [r,j] of [[3.3,.52],[2.3,.62],[1.2,.70]]){ t4.set(p[HEAD].x+Math.cos(ha)*r,0,p[HEAD].z-Math.sin(ha)*r); const g=wide(t4,r>3?.25:.6); if(g>-1.5) need=Math.max(need,Math.asin(clamp((g+j+.05-(CH[HEAD][1]+C.y))/(r+1.0),-.9,.75))); } this.chin=damp(this.chin??need,need,need>(this.chin??-9)?22:7,dt); lk.p=Math.max(lk.p,this.chin); }
     const hy=Math.sin(lk.p); p[NECK].y=C.y+hy*.35+.03; p[HEAD].y=C.y+hy*.85+.06*this.lift;
     // 3. 뼈에 옮기기 + 걸을 때 몸통 S자, 꼬리 물결
     const amp=.17*smooth(Math.abs(this.v)/2.5)*(1-air),ph=this.phase,B=this.bones,pos=[];
     for(let i=0;i<15;i++){ const yaw=i>=NECK?0:this.nodeYaw(i); let lat=0;
-      if(i<=CHEST) lat=i>=TAIL?amp*Math.sin(ph)*Math.cos((i-TAIL)/4*Math.PI*1.1)*1.1:amp*Math.sin(ph-(TAIL-i)*.62)*(1+(TAIL-i)*.16)+Math.sin(T0*1.05-(TAIL-i)*.45)*.05*(TAIL-i)*(.35+this.wag*1.9)*(1-amp*3);
+      if(i<=CHEST) lat=i>=TAIL?amp*Math.sin(ph)*Math.cos((i-TAIL)/4*Math.PI*1.1)*1.1:amp*Math.sin(ph-(TAIL-i)*.62)*(1+(TAIL-i)*.16)+Math.sin(T0*1.05-(TAIL-i)*.45)*.035*(TAIL-i)*(.35+this.wag*1.9)*(1-amp*3);
       if(i<TAIL&&this.wag) lat+=Math.sin(T0*9-(TAIL-i)*.7)*.09*(TAIL-i)*this.wag;
       (pos[i]??=V()).set(p[i].x+Math.sin(yaw)*lat,p[i].y,p[i].z+Math.cos(yaw)*lat); }
     const roll=amp*.35*Math.sin(ph+.8);
     for(let i=0;i<HEAD;i++){ const a=pos[Math.max(0,i-1)],b=pos[i+1],d=t1.subVectors(b,a),yw=Math.atan2(-d.z,d.x),ra=CH[Math.max(0,i-1)],rb=CH[i+1];
       const pit=Math.atan2(d.y,Math.hypot(d.x,d.z)); B[i].quaternion.setFromAxisAngle(Y,yw).multiply(q1.setFromAxisAngle(Z,pit)).multiply(q2.setFromAxisAngle(X,i>=TAIL&&i<=CHEST?roll*((i-10)/2):0));
-      B[i].position.set(pos[i].x,CH[i][1]+pos[i].y,pos[i].z); if(i>=TAIL&&i<=CHEST){ const s=1+br*(i===10||i===11?1.6:1); B[i].scale.set(1,s,1+br*1.3); } }
+      B[i].position.set(pos[i].x,CH[i][1]+pos[i].y,pos[i].z); if(this.folds){ const f=this.fold(B[i].position); if(f) B[i].quaternion.premultiply(q3.setFromAxisAngle(Z,f)); } if(i>=TAIL&&i<=CHEST){ const s=1+br*(i===10||i===11?1.6:1); const f=1+this.plump*(i===TAIL||i===CHEST?.5:1); B[i].scale.set(1,s*(1+(f-1)*.5),(1+br*1.3)*f); } }
     B[HEAD].quaternion.setFromAxisAngle(Y,ha).multiply(q1.setFromAxisAngle(Z,lk.p*.9)).multiply(q2.setFromAxisAngle(X,lk.r)); B[HEAD].position.set(pos[HEAD].x,CH[HEAD][1]+pos[HEAD].y,pos[HEAD].z);
+    if(this.folds){ const x=B[HEAD].position.x,up=this.folds.some(f=>f.a>0&&Math.abs(f.e-x-1.5)<5),f=bend(this.folds,this.fback,x+(up?2.7:-.2)*Math.cos(ha),2.3,{}).a; this.fold(B[HEAD].position); if(f) B[HEAD].quaternion.premultiply(q3.setFromAxisAngle(Z,f)); } // 안쪽 모서리에서는 고개를 먼저 든다
     // 턱: 조형은 입을 벌린 상태라 닫는 쪽으로 돌린다. 목 밑은 숨 쉴 때 파르르 떨린다
     this.mouth=damp(this.mouth,this.mouthT,22,dt); const J=t2.copy(this.rest[JAW]).sub(this.rest[HEAD]).applyQuaternion(B[HEAD].quaternion).add(B[HEAD].position); B[JAW].position.copy(J);
     const gul=Math.max(0,Math.sin(T0*8.5))*Math.max(0,Math.sin(T0*.7))*.012*this.breath; B[JAW].quaternion.copy(B[HEAD].quaternion).multiply(q1.setFromAxisAngle(Z,this.m.open*(1.0-this.mouth*1.9)-gul));
     // 4. 발: 땅에 붙어 있다가 몸이 멀어지면 한 걸음 옮긴다
-    const moving=Math.abs(sp)>.15,busy=[0,0]; for(const l of this.legs) if(l.t<1) busy[l.g]=1;
+    const moving=Math.abs(sp)>.15,slow=Math.abs(sp)<4.2,busy=[0,0]; let nb=0; for(const l of this.legs) if(l.t<1){ busy[l.g]=1; nb++; }
+    let turnLeg=null; if(slow&&nb<2&&air<=.02){ let be=nb?1.75:moving?.78:.45; for(const l of this.legs) if(l.t>=1){ this.home(l,t3); this.clampFoot?.(t3); const yw=l.n===CHEST?this.h:this.nodeYaw(TAIL),e=l.f.distanceTo(t3)+Math.max(0,Math.abs(wrap(l.yaw-yw))-.35)*1.3; if(e>be){ be=e; turnLeg=l; } } }
     for(const l of this.legs){
-      const n=B[l.n],yaw=l.n===CHEST?this.h:this.nodeYaw(TAIL); this.home(l,t3);
+      const n=B[l.n],yaw=l.n===CHEST?this.h:this.nodeYaw(TAIL); this.home(l,t3); if(air<=.02) this.clampFoot?.(t3);
       if(air>.02){ // 공중: 앞발은 앞으로 뻗고 뒷발은 뒤로 흘린다
         const r=this.rest[l.n],fr=l.n===CHEST; t4.set((fr?l.W.x+1.3:l.W.x-1.9)-r.x,0,l.W.z*(fr?.85:.72)).applyAxisAngle(Y,yaw).add(t1.set(p[l.n].x,0,p[l.n].z)); t4.lerp(t3,1-air); l.f.lerp(t4,1-Math.exp(-16*dt)); l.fy=damp(l.fy,.55*air,12,dt); l.t=1; l.yaw=damp(l.yaw,yaw,14,dt); l.pitch=0; }
       else { const err=l.f.distanceTo(t3),dy=Math.abs(wrap(l.yaw-yaw));
-        if(l.t>=1&&!busy[1-l.g]&&(err>(moving?.62:.42)||dy>.55)){ l.t=0; l.from.copy(l.f); l.y0=l.yaw; l.dur=clamp(.85/(Math.abs(sp)+1.6),.09,.30); busy[l.g]=1; }
-        if(l.t<1){ l.t=Math.min(1,l.t+dt/l.dur); this.home(l,l.to); l.to.addScaledVector(t1.set(Math.cos(this.h),0,-Math.sin(this.h)),clamp(this.v,0,4)*.13); if(this.clampFoot) this.clampFoot(l.to); const e=smooth(l.t); l.f.lerpVectors(l.from,l.to,e); l.yaw=l.y0+wrap(yaw-l.y0)*e; l.fy=Math.sin(l.t*Math.PI)*.36; l.pitch=Math.sin(l.t*Math.PI)*.55; if(l.t>=1) this.onStep?.(l); }
+        if(l.t>=1&&(slow?l===turnLeg:!busy[1-l.g]&&(err>.62||dy>.55))){ l.t=0; l.from.copy(l.f); l.y0=l.yaw; l.dur=slow?clamp(.62/(Math.abs(sp)+1.1),.15,.34):clamp(.85/(Math.abs(sp)+1.6),.09,.30); busy[l.g]=1; }
+        if(l.t<1){ l.t=Math.min(1,l.t+dt/l.dur); this.home(l,l.to); l.to.addScaledVector(t1.set(Math.cos(this.h),0,-Math.sin(this.h)),clamp(this.v,0,8)*.11); if(this.clampFoot) this.clampFoot(l.to); const e=smooth(l.t); l.f.lerpVectors(l.from,l.to,e); l.yaw=l.y0+wrap(yaw-l.y0)*e; l.fy=Math.sin(l.t*Math.PI)*.52; l.pitch=Math.sin(l.t*Math.PI)*.42; if(l.t>=1) this.onStep?.(l); }
         else { l.fy=damp(l.fy,0,20,dt); l.pitch=0; }
-        l.gy=gy(l.f); if(l.gy<-.8) l.gy=-.35; }
+        // 발바닥을 받침 기울기에 맞추고, 발가락 폭 안에서 가장 높은 곳에 얹는다
+        const s=.55,at=(x,z)=>{ t4.set(l.f.x+x,0,l.f.z+z); return gy(t4); },c0=gy(l.f); let a=at(s,0),b=at(-s,0),c=at(0,s),d=at(0,-s); const ok=v=>v<c0-.8?c0:v; a=ok(a);b=ok(b);c=ok(c);d=ok(d); let G=Math.max(c0,(a+b)/2,(c+d)/2)+.02; if(G<-1.2&&c0<-1.2) G=-.35;
+        l.gy=damp(l.gy??G,G,25,dt); (l.nm??=V(0,1,0)).lerp(t4.set(clamp((b-a)/(2*s),-.7,.7),1,clamp((d-c)/(2*s),-.7,.7)).normalize(),1-Math.exp(-18*dt)).normalize(); }
       // 두 마디 IK
-      const S=t1.copy(l.S).sub(this.rest[l.n]).applyQuaternion(n.quaternion).add(n.position),W=t2.set(l.f.x,l.W.y+l.fy+(air>.02?0:(l.gy||0)),l.f.z);
+      const S=t1.copy(l.S).sub(this.rest[l.n]).applyQuaternion(n.quaternion).add(n.position),W=t2.set(l.f.x,l.W.y+l.fy+(air>.02?0:(l.gy||0)),l.f.z); let wf=0,bf0=0; if(this.folds){ bf0=bend(this.folds,this.fback,p[l.n].x,2.3,{}).a; wf=this.fold(W,.25); }
       let D=t3.subVectors(W,S),dl=D.length(); const mx=(l.a+l.c)*.985; if(dl>mx){ D.multiplyScalar(mx/dl); W.addVectors(S,D); dl=mx; } dl=Math.max(dl,Math.abs(l.a-l.c)+.15); D.normalize();
-      const x=(l.a*l.a-l.c*l.c+dl*dl)/(2*dl),h=Math.sqrt(Math.max(0,l.a*l.a-x*x)); const pole=t4.set(l.n===CHEST?-.75:.85,.62,.35*l.s).applyAxisAngle(Y,yaw); pole.addScaledVector(D,-pole.dot(D)).normalize();
-      const Ex=S.x+D.x*x+pole.x*h,Ey=S.y+D.y*x+pole.y*h,Ez=S.z+D.z*x+pole.z*h; q1.setFromAxisAngle(Y,yaw);
+      const x=(l.a*l.a-l.c*l.c+dl*dl)/(2*dl),h=Math.sqrt(Math.max(0,l.a*l.a-x*x)); const pole=t4.set(l.n===CHEST?-.75:.85,.62,.35*l.s).applyAxisAngle(Y,yaw); if(bf0) pole.applyAxisAngle(Z,bf0); pole.addScaledVector(D,-pole.dot(D)).normalize();
+      const Ex=S.x+D.x*x+pole.x*h,Ey=S.y+D.y*x+pole.y*h,Ez=S.z+D.z*x+pole.z*h; q1.setFromAxisAngle(Y,yaw); if(bf0) q1.premultiply(q3.setFromAxisAngle(Z,bf0));
       const bu=B[l.b],bf=B[l.b+1],bw=B[l.b+2]; bu.position.copy(S); bf.position.set(Ex,Ey,Ez); bw.position.copy(W);
       const r1=t3.copy(l.d1).applyQuaternion(q1); q2.setFromUnitVectors(r1,t4.set(Ex-S.x,Ey-S.y,Ez-S.z).normalize()); bu.quaternion.multiplyQuaternions(q2,q1);
       const r2=t3.copy(l.d2).applyQuaternion(q1); q2.setFromUnitVectors(r2,t4.set(W.x-Ex,W.y-Ey,W.z-Ez).normalize()); bf.quaternion.multiplyQuaternions(q2,q1);
-      bw.quaternion.setFromAxisAngle(Y,l.yaw).multiply(q2.setFromAxisAngle(X,(l.pitch||0)*l.s)); if(air>.02) bw.quaternion.multiply(q2.setFromAxisAngle(Z,air*(l.n===CHEST?.5:-.5)));
+      bw.quaternion.setFromAxisAngle(Y,l.yaw); if(l.nm&&air<.02) bw.quaternion.premultiply(q3.setFromUnitVectors(Y,l.nm)); bw.quaternion.multiply(q2.setFromAxisAngle(X,(l.pitch||0)*l.s)); if(wf) bw.quaternion.premultiply(q3.setFromAxisAngle(Z,wf)); if(air>.02) bw.quaternion.multiply(q2.setFromAxisAngle(Z,air*(l.n===CHEST?.5:-.5)));
     }
     // 5. 눈과 혀
     this.pupil=damp(this.pupil,this.pupilT,3,dt); this.eyes.forEach((e,i)=>{ e.u.pupil.value=this.pupil; const g=e.u.gaze.value; g.x=damp(g.x,clamp((lt.y-lk.y)*(i?-.2:.2),-.1,.1)+Math.sin(T0*.6+i)*.015,14,dt); g.y=damp(g.y,clamp((lt.p-lk.p)*.3,-.08,.08),14,dt); });

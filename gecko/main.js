@@ -1,7 +1,7 @@
 import * as T from 'three';
 import {OrbitControls} from './OrbitControls.js';
 import {loadGecko,Gecko,clamp,lerp,damp,smooth} from './gecko.js';
-import {buildWorld,PATCH,toWorld,toPatch,W,D,H} from './world.js';
+import {buildWorld,support,PATCH,toWorld,toPatch,W,D,H} from './world.js';
 import {Brain} from './brain.js';
 const $=i=>document.getElementById(i),V=(x=0,y=0,z=0)=>new T.Vector3(x,y,z),HR=36e5,DAY=864e5;
 // ---------- 저장 ----------
@@ -22,7 +22,7 @@ function sound(k){ if(!S.snd||!ac||ac.state!=='running') return; const t=ac.curr
 // ---------- UI ----------
 const PAL={k:'#0a0418',w:'#f1ecff',y:'#ffd93c',o:'#d8842c',b:'#7fdcff',B:'#2d7fc4',g:'#7cc65a',G:'#2f6b34',p:'#f0929c',P:'#b04d62',n:'#9a6236',N:'#54301a',s:'#b3a6d9',S:'#6b5a9e',r:'#d92b3a',t:'#f3c9a2'};
 const ICON={
-food:'............|............|....oo..o...|...onnoono..|..onnnnnnno.|.kkkkkkkkkk.|kppppppppppk|kpwpppppppPk|.kpppppppPk.|..kPPPPPPk..|...kkkkkk...|............',
+food:'..kkk.......|.knnnk......|knonnnk.....|knnnnnpk....|knnnnppk....|.kpppppk....|..kkkkppk...|......kppk..|.......kppk.|........kppk|.........kpP|..........kk',
 bug:'k.........k.|.k.......k..|..kkkkkkk...|.knnnnnnnkk.|kntnnnnnnnnk|knnnNnnNnnnk|.kNnnNnnNNk.|..kkkkkkkkk.|..k.k..k..k.|.k..k...k..k|k...k...k...|............',
 mist:'..kkkkk.b..b|.kwwwwwk..b.|.kkkwwkk.b.b|..k.kk...b..|...kbbk.....|..kbbbbk....|.kbwbbbbk...|.kbwbbbBk...|.kbbbbbBk...|.kbbbbBBk...|..kBBBBk....|...kkkk.....',
 pet:'....kk......|...kttk.k...|...kttkktk..|.k.kttkttk..|ktkkttkttkk.|kttkttkttktk|ktttttttttk.|.kttttttttk.|.kttttttttk.|..ktttttok..|...ktttok...|....kkkk....',
@@ -51,20 +51,23 @@ const scene=new T.Scene(),cam=new T.PerspectiveCamera(33,1,.5,260); scene.backgr
 const sun=new T.DirectionalLight(0xfff3e2,3); sun.position.set(-13,58,34); sun.target.position.set(0,12,-2); sun.castShadow=true; sun.shadow.mapSize.set(2048,2048); Object.assign(sun.shadow.camera,{left:-24,right:24,top:26,bottom:-26,near:10,far:100}); sun.shadow.bias=-.0006; sun.shadow.normalBias=.05; sun.shadow.radius=3; sun.shadow.intensity=.78; scene.add(sun,sun.target);
 const moon=new T.PointLight(0x7f9dff,0,90,1.2); moon.position.set(16,34,20); scene.add(moon);
 const oc=new OrbitControls(cam,cv); Object.assign(oc,{enablePan:false,enableDamping:true,dampingFactor:.08,minDistance:9,maxDistance:78,minPolarAngle:.35,maxPolarAngle:1.68,minAzimuthAngle:-1.0,maxAzimuthAngle:1.0,rotateSpeed:.6});
-let G,B,WD,night=0,nightT=0,wet=0,view=0,busyCam=0; const aim=V();
+let veilO=1,G,B,WD,night=0,nightT=0,wet=0,view=0,busyCam=0; const aim=V(),tmpV=V();
 // ---------- 3D 도트 모드: 낮은 해상도로 그리고, 외곽선과 색 단계를 넣어 확대 ----------
 const rt=new T.WebGLRenderTarget(8,8,{minFilter:T.NearestFilter,magFilter:T.NearestFilter,type:T.HalfFloatType}); rt.depthTexture=new T.DepthTexture(8,8);
 const pq=new T.Mesh(new T.PlaneGeometry(2,2),new T.ShaderMaterial({depthTest:false,uniforms:{a:{value:rt.texture},d:{value:rt.depthTexture},r:{value:new T.Vector2()},n:{value:.5},f:{value:260}},vertexShader:'varying vec2 u;void main(){u=uv;gl_Position=vec4(position.xy,0.,1.);}',
   fragmentShader:`varying vec2 u;uniform sampler2D a,d;uniform vec2 r;uniform float n,f;
   float z(vec2 p){float q=texture2D(d,p).r;return n*f/(f-q*(f-n));}
   float by(vec2 p){ivec2 i=ivec2(mod(p,4.));int k=i.x+i.y*4;float m[16]=float[16](0.,8.,2.,10.,12.,4.,14.,6.,3.,11.,1.,9.,15.,7.,13.,5.);return m[k]/16.-.47;}
-  void main(){vec2 q=(floor(u*r)+.5)/r,e=1./r;vec3 c=linearToOutputTexel(vec4(toneMapping(texture2D(a,q).rgb),1.)).rgb;
+  void main(){vec2 q=(floor(u*r)+.5)/r,e=1./r;vec3 c=vec3(0.);for(int i=-1;i<2;i++)for(int j=-1;j<2;j++)c+=linearToOutputTexel(vec4(toneMapping(texture2D(a,q+vec2(float(i),float(j))*e/3.).rgb),1.)).rgb;c/=9.;
   float z0=z(q),o=max(max(z(q+vec2(e.x,0.)),z(q-vec2(e.x,0.))),max(z(q+vec2(0.,e.y)),z(q-vec2(0.,e.y))))-z0;
   float l=dot(c,vec3(.3,.59,.11));c=mix(vec3(l),c,1.28);c=(c-.5)*1.08+.5;
-  c=floor(c*11.+.5+by(floor(u*r))*.5)/11.;                         // 디더링 + 한정된 색 단계
-  c*=1.-.62*smoothstep(.45,1.1,o)*step(z0,120.);                     // 외곽선
+  float L=max(dot(c,vec3(.3,.59,.11)),.004);c*=floor(L*17.+.5+by(floor(u*r))*.28)/17./L;                         // 디더링 + 한정된 색 단계
+  o/=z0;c*=1.-.55*smoothstep(.022,.05,o)*step(z0,120.);                     // 외곽선
   gl_FragColor=vec4(clamp(c,0.,1.),1.);}`})); pq.frustumCulled=false; const ps=new T.Scene(); ps.add(pq); const pc=new T.Camera();
-let pr=Math.min(devicePixelRatio||1,2); function size(){ const w=innerWidth,h=innerHeight; R.setPixelRatio(S.dot?1:pr); R.setSize(w,h,false); cam.aspect=w/h; cam.fov=w<h?38:30; cam.updateProjectionMatrix(); const k=Math.max(2,Math.round(Math.max(w,h)/300)); rt.setSize(Math.ceil(w/k),Math.ceil(h/k)); pq.material.uniforms.r.value.set(rt.width,rt.height); cv.style.imageRendering=S.dot?'pixelated':'auto'; }
+// 도트 모드는 캔버스 자체를 도트 격자 크기로 만들고 화면 픽셀의 정수배로 키운다. 그래야 도트 크기가 고르다
+let pr=Math.min(devicePixelRatio||1,2); function size(){ const w=innerWidth,h=innerHeight,dp=devicePixelRatio||1; cam.fov=w<h?38:30; cv.style.imageRendering=S.dot?'pixelated':'auto';
+  if(S.dot){ const k=Math.max(1,Math.round(Math.max(w,h)*dp/580))/dp,gw=Math.ceil(w/k),gh=Math.ceil(h/k); R.setPixelRatio(1); R.setSize(gw,gh,false); rt.setSize(gw*3,gh*3); pq.material.uniforms.r.value.set(gw,gh); cv.style.width=gw*k+'px'; cv.style.height=gh*k+'px'; cam.aspect=gw/gh; }
+  else { R.setPixelRatio(pr); R.setSize(w,h,false); cv.style.width=cv.style.height=''; cam.aspect=w/h; } cam.updateProjectionMatrix(); }
 addEventListener('resize',size);
 // ---------- 귀뚜라미, 똥, 분무 입자 ----------
 const bugM=new T.MeshStandardMaterial({color:0x7a4a22,roughness:.45}),bugD=new T.MeshStandardMaterial({color:0x2a160b,roughness:.4}); const bugs=[];
@@ -87,11 +90,18 @@ function moveMist(dt){ let on=false; mv.forEach((m,i)=>{ if(m.l>0){ on=true; m.l
 // ---------- 돌보기 ----------
 const hungry=()=>S.food<92; const up=(k,v)=>{ S[k]=clamp(S[k]+v,0,100); if(k==='bond'&&S.bond>=100) goal('bond'); hud(); save(); };
 const fx={sound,hungry,shy:()=>clamp(.42-S.bond/110,0,.4),
-  fed(k){ up('food',k==='cgd'?34:16); up('bond',k==='cgd'?2:3); S.g=Math.min(55,S.g+(k==='cgd'?.12:.08)); S.ate++; if(!S.due) S.due=Date.now()+(3+Math.random()*5)*HR; if(k==='cgd'){ goal('cgd'); WD.food.visible=false; plate=0; } else { S.bugs++; goal('cricket1'); if(S.bugs>=10) goal('cricket10'); } toast(k==='cgd'?`${S.name}, 그릇을 싹 비웠어`:`사냥 성공! 지금까지 ${S.bugs}마리`); save(); },
+  fed(k){ up('food',k==='cgd'?34:16); up('bond',k==='cgd'?2:3); S.g=Math.min(55,S.g+(k==='cgd'?.12:.08)); S.ate++; if(!S.due) S.due=Date.now()+(3+Math.random()*5)*HR; if(k==='cgd'){ goal('cgd'); } else { S.bugs++; goal('cricket1'); if(S.bugs>=10) goal('cricket10'); } toast(k==='cgd'?`${S.name}, 숟가락까지 싹싹 핥았어`:`사냥 성공! 지금까지 ${S.bugs}마리`); save(); },
   drank(){ up('water',38); up('bond',1); goal('mist'); }, petted(ok){ if(ok){ if(Date.now()-(fx.last||0)>8000) up('bond',1.5); fx.last=Date.now(); goal('pet'); navigator.vibrate?.(12); } else { sound('squeak'); toast('놀라서 도망갔어. 먹이를 주면 친해져'); } },
-  landed(id){ if(id==='glass') goal('belly'); }, did(k){ if(k==='eyelick'&&aim.distanceTo(cam.position)<60) goal('eyelick'); } };
-let plate=0; const act=f=>()=>{ wake(); sound('tap'); if(!G) return; if(B.busy) return setTimeout(f,700); f(); };
-$('b-food').onclick=act(()=>{ if(!hungry()) return toast(`${S.name}는 지금 배불러`); if(B.kind==='eat') return; plate=1; WD.food.visible=true; WD.food.scale.set(1,1,1); toast('슈퍼푸드를 담았어'); B.eat(l=>{ WD.food.scale.set(.35+.65*l,Math.max(.12,l),.35+.65*l); WD.food.position.y=.28-.10*(1-l); }); });
+  landed(){}, did(k){ if(k==='eyelick'&&aim.distanceTo(cam.position)<60) goal('eyelick'); } };
+const act=f=>()=>{ wake(); sound('tap'); if(!G) return; if(B.busy) return setTimeout(f,700); f(); };
+// 숟가락 주기: 개코 앞에 내밀고, 손가락으로 끌어 옮길 수 있다
+const SP={p:V(),to:V(),k:0,on:false,show(){ const P=B.patch,b=P.b,[a,c]=toPatch(P,G.mouthPos()),f=G.mouthPos().sub(G.chest()); f.addScaledVector(P.n,-f.dot(P.n)).normalize(); const d=G.mouthPos().addScaledVector(f,3.6); this.fit(d); this.p.copy(this.to).add(V(0,5,9)); this.on=true; WD.glass.visible=false; level(1); toast('숟가락을 끌어서 움직여 봐'); },
+  fit(w){ const P=B.patch,b=P.b; let [a,c]=toPatch(P,w); a=clamp(a,Math.max(b[0]-4.5,-W+2),Math.min(b[1]+4.5,W-5)); c=clamp(c,b[2]-(P.id==='rock'?0:3),b[3]+4); if(P.id==='floor') c=Math.max(c,3.6); toWorld(P,a,c,this.to); this.to.addScaledVector(P.n,Math.max(0,Math.min(1.2,supportAt(P,a,c)))+.95); },
+  hide(){ this.on=false; drag=false; } };
+const supportAt=(P,a,c)=>{ let m=0; for(const [x,z] of [[0,0],[.5,0],[-.5,0],[0,.5],[0,1.2]]) m=Math.max(m,support(P,a+x,c+z)); return m; };
+const level=l=>{ WD.paste.visible=l>.01; WD.paste.scale.set(.32*(.5+.5*l),.05+.12*l,.47*(.4+.6*l)); WD.paste.position.y=-.10+.09*l; };
+let drag=false; function moveSpoon(dt){ SP.k=damp(SP.k,SP.on?1:0,SP.on?9:5,dt); WD.spoon.visible=SP.k>.02; if(!WD.spoon.visible){ if(!SP.on) WD.glass.visible=true; return; } if(SP.on) SP.p.lerp(SP.to,1-Math.exp(-(drag?16:6)*dt)); else SP.p.add(V(0,9*dt,22*dt)); WD.spoon.position.copy(SP.p); { const f=G.headPos(tmpV).sub(SP.p).setY(0).normalize(),x=-f.x*1.15,z=Math.max(.35,.75-f.z*.6),y=Math.atan2(x,z); SP.yaw=SP.yaw===undefined||SP.k<.1?y:damp(SP.yaw,y,2,dt); WD.spoon.rotation.set(0,SP.yaw,0); } }
+$('b-food').onclick=act(()=>{ if(!hungry()) return toast(`${S.name}는 지금 배불러`); if(B.kind==='eat') return; B.eat(SP,level,()=>toast('먹다 말았어')); });
 $('b-bug').onclick=act(dropBug);
 $('b-mist').onclick=act(()=>{ sound('mist'); spray(); S.wetT=Date.now(); toast('칙칙! 습도가 올랐어'); save(); if(S.water<94&&B.kind!=='eat'&&B.kind!=='hunt') setTimeout(()=>B.kind!=='drink'&&B.drink(),1500); });
 $('b-pet').onclick=act(()=>{ if(B.kind!=='eat'&&B.kind!=='hunt') B.pet(); });
@@ -105,11 +115,14 @@ const dlg=$('dlg'); const askName=()=>{ $('name').value=S.name; dlg.showModal();
 $('nform').onsubmit=e=>{ e.preventDefault(); wake(); const n=$('name').value.trim().slice(0,10); if(!n){ $('name').focus(); return; } const first=!S.name; S.name=n; if(first){ S.born=Date.now(); goal('name'); up('bond',3); setTimeout(()=>toast('바닥이나 바위를 톡 치면 불러올 수 있어'),3400); } dlg.close(); hud(); save(); };
 $('b-uni').onclick=()=>{ $('goals').innerHTML=GOAL.map(([k,n,c])=>`<li class="${UNI.has('gecko',k)?'done':''}"><span>${n}</span><b>${UNI.has('gecko',k)?'받음':'+'+c}</b></li>`).join(''); $('book').showModal(); }; $('book').onclick=e=>{ if(e.target===$('book')||e.target.closest('button')) $('book').close(); };
 // 톡 누르기: 개코면 쓰다듬기, 똥이면 청소, 그 밖엔 부르기
-const ray=new T.Raycaster(); let dn=null; cv.addEventListener('pointerdown',e=>{ wake(); dn=dn?null:{x:e.clientX,y:e.clientY,t:performance.now()}; busyCam=0; }); cv.addEventListener('pointercancel',()=>dn=null);
+const ray=new T.Raycaster(); let dn=null; const pick=e=>ray.setFromCamera(new T.Vector2(e.clientX/innerWidth*2-1,1-e.clientY/innerHeight*2),cam);
+cv.addEventListener('pointerdown',e=>{ if(!SP.on) return; pick(e); if(ray.ray.distanceToPoint(SP.p)<2.6||ray.ray.distanceToPoint(V(0,.6,3).add(SP.p))<1.4){ drag=true; oc.enabled=false; e.stopImmediatePropagation(); } },true);
+addEventListener('pointermove',e=>{ if(!drag) return; pick(e); const h=ray.ray.intersectPlane(new T.Plane().setFromNormalAndCoplanarPoint(B.patch.n,SP.to),V()); if(h) SP.fit(h); }); for(const k of ['pointerup','pointercancel']) addEventListener(k,()=>{ if(drag){ drag=false; } oc.enabled=true; dn=drag?null:dn; });
+cv.addEventListener('pointerdown',e=>{ wake(); dn=dn?null:{x:e.clientX,y:e.clientY,t:performance.now()}; busyCam=0; }); cv.addEventListener('pointercancel',()=>dn=null);
 cv.addEventListener('pointerup',e=>{ const d=dn; dn=null; if(!d||!G||Math.hypot(e.clientX-d.x,e.clientY-d.y)>9||performance.now()-d.t>450) return; ray.setFromCamera(new T.Vector2(e.clientX/innerWidth*2-1,1-e.clientY/innerHeight*2),cam);
   const pp=poopG.children.find(g=>ray.ray.distanceToPoint(g.position)<1.1); if(pp){ S.poop.splice(pp.userData.i,1); S.clean=(S.clean||0)+1; drawPoop(); up('bond',2); toast('깨끗해졌어'); sound('tap'); if(S.clean>=5) goal('clean5'); return; }
   const w=V(); if(G.p.some((k,i)=>ray.ray.distanceToPoint(G.bones[i].getWorldPosition(w))<(i>7?1.35:.7))){ if(B.kind!=='eat'&&B.kind!=='hunt'&&B.kind!=='pet') B.pet(); return; }
-  let best=null; for(const k in PATCH){ if(k==='glass') continue; const p=PATCH[k],h=ray.ray.intersectPlane(new T.Plane().setFromNormalAndCoplanarPoint(p.n,p.o),V()); if(!h) continue; const [a,b]=toPatch(p,h),f=p.foot||(k==='floor'?[-W,W,-D,D]:[-W,W,-H,0]); if(a<f[0]||a>f[1]||b<f[2]||b>f[3]) continue; const t=h.distanceTo(cam.position); if(!best||t<best.t) best={t,k,a,b,h}; }
+  let best=null; for(const k in PATCH){ if(k==='glass'||k==='face') continue; const p=PATCH[k],h=ray.ray.intersectPlane(new T.Plane().setFromNormalAndCoplanarPoint(p.n,p.o),V()); if(!h) continue; const [a,b]=toPatch(p,h),f=p.foot||(k==='floor'?[-W,W,-D,D]:[-W,W,-H,0]); if(a<f[0]||a>f[1]||b<f[2]||b>f[3]) continue; const t=h.distanceTo(cam.position); if(!best||t<best.t) best={t,k,a,b,h}; }
   if(best&&B.kind!=='eat'&&B.kind!=='hunt'){ ring(best.h,PATCH[best.k].n); B.come(best.k,best.a,best.b); } });
 const rg=new T.Mesh(new T.RingGeometry(.8,1,40),new T.MeshBasicMaterial({color:0xffd93c,transparent:true,depthWrite:false})); rg.visible=false; scene.add(rg); let rgT=0; const ring=(p,n)=>{ rg.position.copy(p).addScaledVector(n,.12); rg.quaternion.setFromUnitVectors(V(0,0,1),n); rgT=1; };
 // ---------- 루프 ----------
@@ -122,11 +135,12 @@ function frame(t){ const raw=Math.min(.1,(t-last)/1000||.016); last=t; step(raw)
   // 동적 해상도: 버거우면 픽셀 비율을 낮춘다
   if(!S.dot&&raw<.1){ acc+=raw; if(++cnt===50){ const a=acc/50; acc=cnt=0; slow=a>.026?slow+1:0; if(slow>=2&&pr>1){ pr=Math.max(1,pr-.35); slow=0; size(); } else if(slow>=3&&sun.shadow.mapSize.x>1024){ sun.shadow.mapSize.set(1024,1024); sun.shadow.map?.dispose(); sun.shadow.map=null; slow=0; } } } }
 function step(raw){ const dt=Math.min(raw,.034); live(raw*1000);
-  night=damp(night,nightT,2.2,dt); B.calm=clamp(.72-night*.45,0,1); G.uni.fire.value=.12+.80*night; if(B.kind!=='hunt') G.pupilT=.06+.72*night;
+  night=damp(night,nightT,2.2,dt); B.calm=clamp(.72-night*.45,0,1); G.plump=clamp((S.g-38)/17,0,1)*.12; G.uni.fire.value=.12+.80*night; if(B.kind!=='hunt'&&B.kind!=='eat') G.pupilT=.06+.72*night;
   sun.intensity=lerp(2.2,.10,night); sun.color.setRGB(lerp(1,.62,night),lerp(.93,.74,night),lerp(.84,1,night)); scene.environmentIntensity=lerp(.85,.15,night); moon.intensity=95*night; R.toneMappingExposure=lerp(.98,1.25,night);
   const wt=clamp(1-(Date.now()-S.wetT)/(12*6e4),0,1); if(Math.abs(wt-wet)>.01||(wt===0&&wet)){ wet=wt; WD.wet(wt); } G.uni.wet.value=wt*.45; WD.sway.value+=dt;
-  B.update(dt); moveBugs(dt); moveMist(dt); if(rgT>0){ rgT-=dt*1.6; rg.visible=rgT>0; rg.scale.setScalar(1+(1-rgT)*1.6); rg.material.opacity=rgT; }
-  follow(dt); if((hudT-=raw)<0){ hudT=1; hud(); } }
+  moveSpoon(dt); B.update(dt); if(B.patch.id==='glass') goal('belly'); [14,13,12,11,10,9,8,6,18,21,24,27].forEach((b,i)=>{ const w=G.bones[b].getWorldPosition(tmpV); WD.push[i].set(w.x,w.y,w.z,[1.5,1.3,1.5,1.6,1.6,1.5,1.3,.7,.9,.9,1,1][i]); }); if(B.kind!=='eat') WD.push[0].w=1.5; moveBugs(dt); moveMist(dt); if(rgT>0){ rgT-=dt*1.6; rg.visible=rgT>0; rg.scale.setScalar(1+(1-rgT)*1.6); rg.material.opacity=rgT; }
+  follow(dt); { const d=tmpV.subVectors(aim,cam.position),L=d.length(); d.normalize(); const c=V(-4,26.4,2).sub(cam.position),t=c.dot(d),r=V(-4,Math.max(26.4,cam.position.y+d.y*t),2).sub(cam.position).addScaledVector(d,-t).length(),hide=t>0&&t<L+2&&r<6; veilO=damp(veilO,hide?.16:1,7,dt); for(const m of WD.veil){ m.material.transparent=veilO<.98; m.material.opacity=veilO; m.material.depthWrite=veilO>.6; } }
+  if((hudT-=raw)<0){ hudT=1; hud(); } }
 function draw(){ if(S.dot){ R.setRenderTarget(rt); R.render(scene,cam); R.setRenderTarget(null); R.render(ps,pc); } else R.render(scene,cam); }
 try{
   const data=await loadGecko(p=>{ $('pb').style.width=Math.round(p*100)+'%'; });

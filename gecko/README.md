@@ -24,6 +24,7 @@ python3 -m http.server
 
 - 머리, 눈, 귀, 앞팔, 정강이: Bauer 외(2012)가 잰 자매종 *Correlophus belepensis*의 비율. 크레 본종의 같은 수치는 찾지 못했다
 - 꼬리: 같은 논문의 Correlophus 속 기재(몸길이의 80~92%)
+- 행동: 낮에는 거의 쉬고, 이동은 모서리를 타고 걷는다. 점프는 겁먹거나 사냥할 때 정도
 - 점프 자세: Scientific Reports 11:23043 (2021)
 
 three.js r180 (MIT), 글꼴 Galmuri11 (SIL OFL 1.1)
