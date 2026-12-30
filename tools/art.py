@@ -1,6 +1,6 @@
-"""행성, 아이콘, 공유 이미지, 시연실 캐릭터를 찍는다: python3 tools/art.py [Galmuri11-Bold.ttf]"""
+"""행성과 시연실 캐릭터를 찍는다: python3 tools/art.py"""
 import os,sys,numpy as np
-from PIL import Image,ImageDraw,ImageFont
+from PIL import Image,ImageDraw
 sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
 from pix import *
 import pix
@@ -98,37 +98,4 @@ def slime():
 sh=Image.new('RGBA',(96,32))
 for i,a in enumerate((knight(0),knight(1),slime())): sh.paste(Image.fromarray(a),(i*32,0))
 sh.save('img/lab.png')
-# 아이콘
-def sky(w,h,n,seed=3):
-    im=Image.new('RGBA',(w,h),(13,8,34,255)); a=np.array(im); g=np.random.default_rng(seed); yy,xx=np.mgrid[0:h,0:w]
-    neb=np.zeros((h,w))
-    for _ in range(9): x,y,r=g.uniform(0,w),g.uniform(0,h),g.uniform(.12,.3)*w; neb+=np.exp(-((xx-x)**2+((yy-y)*1.4)**2)/(r*r))*g.uniform(.3,.8)
-    q=np.clip(neb*2.1+BAY[yy%4,xx%4]*.8,0,3).astype(int)
-    for k,c in enumerate(hx('0d0822 1a0f3e 2a1760 43228a')): a[q==k]=(*c,255)
-    for _ in range(n): a[g.integers(h),g.integers(w)]=(*[(255,255,255),(255,217,60),(127,220,255)][g.integers(3)],255)
-    return Image.fromarray(a)
-ic=sky(64,64,26); ic.alpha_composite(Image.fromarray(P['rein'])); 
-def rounded(im,s):
-    m=Image.new('L',(64,64),255); p=m.load()
-    for i in range(6):
-        for j in range(6):
-            if i+j<6:
-                for x,y in((i,j),(63-i,j),(i,63-j),(63-i,63-j)): p[x,y]=0
-    im=im.copy(); im.putalpha(m); return im.resize((s,s),0)
-rounded(ic,192).save('img/icon-192.png'); rounded(ic,512).save('img/icon-512.png'); ic.resize((192,192),0).resize((180,180),Image.LANCZOS).convert('RGB').save('img/apple-touch-icon.png'); rounded(ic,192).save('img/favicon.ico',sizes=[(16,16),(32,32),(48,48)])
-if len(sys.argv)>1:
-    F=ImageFont.truetype(sys.argv[1],12); og=sky(240,126,150,5)
-    def text(t,y,k,col,sh=None):
-        w=int(F.getlength(t)); m=Image.new('1',(w+4,18)); d=ImageDraw.Draw(m); d.fontmode='1'; d.text((2,1),t,font=F,fill=1); m=m.resize((m.width*k,m.height*k),0); x=(240-m.width)//2
-        for dx in(-1,0,1):
-            for dy in range(-1,4 if sh else 2): og.paste((*INK,255),(x+dx,y+dy),m)
-        if sh:
-            for dy in(1,2): og.paste((*sh,255),(x,y+dy),m)
-        og.paste((*col,255),(x,y),m)
-    for i,k in enumerate(('kkodle','rogd','rein','clicker','tycoon')): 
-        im=Image.fromarray(P[k]); og.alpha_composite(im,(-8+i*48,[62,54,60,52,62][i]))
-    text('KCM UNIVERSE',3,2,YEL[3],YEL[1]); text('게임 포털 · 기법 도감',38,1,(255,255,255)); og.resize((1200,630),0).convert('RGB').save('og-image.png',optimize=True)
-if os.path.isdir('/tmp/k'):
-    c=Image.new('RGBA',(7*64,64+32),(13,8,34,255))
-    for i,a in enumerate(P.values()): c.alpha_composite(Image.fromarray(a),(i*64,0))
-    c.alpha_composite(sh,(0,64)); c.alpha_composite(ic.resize((32,32),0),(110,64)); c=c.resize((1152,288),0); o=Image.new('RGB',(1200,930)); o.paste(c.convert('RGB'),(0,0)); o.paste(Image.open('og-image.png').convert('RGB'),(0,295)); o.save('/tmp/k/art.png')
+# 앱 아이콘과 공유 이미지는 tools/share.py가 찍는다

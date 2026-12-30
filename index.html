@@ -6,16 +6,19 @@
   <meta name="theme-color" content="#0d0822">
   <title>KCM UNIVERSE</title>
   <meta name="description" content="게임으로 가는 포털이자 게임 기법을 모아 둔 도감">
-  <link rel="icon" href="img/favicon.ico" sizes="48x48">
-  <link rel="icon" href="img/icon-192.png" type="image/png" sizes="192x192">
-  <link rel="apple-touch-icon" href="img/apple-touch-icon.png">
+  <link rel="icon" href="img/favicon.ico?v=2" sizes="48x48">
+  <link rel="icon" href="img/icon-192.png?v=2" type="image/png" sizes="192x192">
+  <link rel="apple-touch-icon" href="img/apple-touch-icon.png?v=2">
   <link rel="manifest" href="manifest.json">
   <meta property="og:type" content="website">
   <meta property="og:title" content="KCM UNIVERSE">
   <meta property="og:description" content="게임으로 가는 포털이자 게임 기법을 모아 둔 도감">
-  <meta property="og:image" content="https://ccccmkk.github.io/kcmuniverse/og-image.png?v=2">
+  <meta property="og:image" content="https://ccccmkk.github.io/kcmuniverse/og-image.png?v=3">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="게임 행성들이 도는 도트 우주">
+  <meta property="og:site_name" content="KCM UNIVERSE">
+  <meta property="og:locale" content="ko_KR">
   <meta property="og:url" content="https://ccccmkk.github.io/kcmuniverse/">
   <meta name="twitter:card" content="summary_large_image">
   <link rel="stylesheet" href="css/style.css">
@@ -26,6 +29,7 @@
 <main>
   <h1 id="games">KCM UNIVERSE</h1>
   <p class="lead">행성을 누르면 게임으로 이동해</p>
+  <button id="share" class="px gold" aria-haspopup="dialog"><i class="si" style="--i:0"></i>공유하기</button>
   <ul id="planets"></ul>
 
   <section id="wallet">
@@ -61,10 +65,21 @@
   </section>
   <footer>© 2026 KCM UNIVERSE · Made by ccccmkk</footer>
 </main>
+<dialog id="sheet" class="px" aria-labelledby="sheet-t">
+  <b id="sheet-t">친구한테 알려 주기</b>
+  <img src="og-image.png?v=3" width="1200" height="630" alt="공유하면 이 그림이 같이 가" loading="lazy">
+  <div id="sheet-go">
+    <button data-s="send"><i class="si" style="--i:1"></i><span>보내기</span></button>
+    <button data-s="link"><i class="si" style="--i:2"></i><span>링크 복사</span></button>
+    <a data-s="save" href="img/story.png" download="kcm-universe-story.png"><i class="si" style="--i:3"></i><span>스토리 카드</span></a>
+  </div>
+  <button id="sheet-x" class="px">닫기</button>
+</dialog>
 <div id="bar" hidden><p id="picked"></p><button id="clear" class="px">비우기</button><button id="copy" class="px gold">프롬프트 복사</button></div>
 <script src="js/uni.js"></script>
 <script src="js/techs.js"></script>
 <script src="js/lab.js"></script>
 <script src="js/main.js"></script>
+<script src="js/share.js"></script>
 </body>
 </html>
