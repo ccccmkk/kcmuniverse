@@ -27,6 +27,7 @@ nav a{flex:1;max-width:170px;min-height:44px;display:grid;place-items:center;tex
 #planets li:nth-child(even){margin-top:34px}#planets li:nth-child(even)+li{margin-top:-34px}
 #planets li:first-child{margin-top:0}
 #planets b{font-size:1.1em;color:var(--gold);margin-top:8px}
+.live{font-style:normal;font-size:13px;font-weight:700;color:#0d0822;background:#b4ec58;padding:1px 9px;margin-top:-8px;box-shadow:0 0 0 3px #0d0822;position:relative}#live-all{text-align:center;color:#b4ec58;font-size:15px;margin-top:14px}
 #planets small{font-size:13px;color:var(--sky)}
 #planets span{font-size:14px;line-height:1.5;color:var(--dim);margin-top:4px}
 #planets a:active img,#planets a:hover img{animation-play-state:paused;filter:brightness(1.18)}

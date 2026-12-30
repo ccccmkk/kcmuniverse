@@ -8,19 +8,25 @@ const GAMES=[
   ['gecko','크레 키우기','3D 육성','진짜 크레스티드 게코를 그대로 옮겼다. 이름을 짓고 밥을 주고, 벽 타고 사냥하는 걸 구경한다'],
   ['planet','작은 행성','3D 오픈월드','걷고 기어오르고 날고, 아무거나 붙여 탈것을 만든다. 여섯 명까지 같은 행성에서 만난다'],
   ['rein','REIN SLOTS','슬롯 RPG','캐릭터를 골라 릴을 돌리고, 딴 코인으로 몬스터를 잡으며 끝없는 층을 오른다'],
-  ['rogd','던전 오디세이','텍스트 RPG','30층 지하 던전의 바닥까지 내려간다'],
+  ['rogd','던전 오디세이','로그라이크','횃불 켜진 30층 던전을 내려가 보스 셋을 잡는다'],
   ['clicker','쿠키 클리커','방치형','쿠키를 굽고 남의 쿠키도 훔친다'],
-  ['tycoon','프로 요리 타이쿤','경영','주방을 키워 전 세계 요리를 낸다'],
-  ['kkodle','꼬들','단어 퍼즐','여섯 자모로 된 오늘의 단어를 맞힌다'],
+  ['tycoon','프로 요리 타이쿤','경영','불맛을 맞추며 분식집을 고급 식당으로 키운다'],
+  ['kkodle','꼬들','단어 퍼즐','여섯 자모로 된 오늘의 단어를 여섯 번 안에 맞힌다'],
   ['charts','SIGNALLAB','도구','주식 차트와 지표를 그려 본다'],
 ];
-$('planets').innerHTML=GAMES.map(([id,name,kind,desc,url])=>`<li><a href="${url||`https://ccccmkk.github.io/${id}/`}"><img src="img/${id}.png" width="128" height="128" alt=""><b>${name}</b><small>${kind}</small><span>${desc}</span></a></li>`).join('');
+$('planets').innerHTML=GAMES.map(([id,name,kind,desc,url])=>`<li><a href="${url||`https://ccccmkk.github.io/${id}/`}"><img src="img/${id}.png" width="128" height="128" alt=""><i class="live" data-g="${id}" hidden></i><b>${name}</b><small>${kind}</small><span>${desc}</span></a></li>`).join('');
+
+// 지금 접속 중인 사람 수. 서버가 답하지 않으면 아무것도 띄우지 않는다
+LIVE.watch(n=>{
+  let sum=0; for(const e of document.querySelectorAll('.live')){ const c=+n[e.dataset.g]||0; sum+=c; e.hidden=!c; e.textContent=`${c}명 접속 중`; }
+  $('live-all').textContent=sum?`지금 ${sum}명이 놀고 있어`:'지금은 아무도 없어. 첫 번째가 되어 보자'; $('live-all').hidden=false;
+});
 
 // 공용 지갑: 게임에서 깬 도전과제와 유니코인. 다른 탭에서 벌어도 바로 바뀐다
 function wallet(){
   const d=Object.entries(UNI.state.done).sort((a,b)=>b[1].t-a[1].t);
   $('uni-n').textContent=UNI.balance.toLocaleString();
-  $('uni-t').textContent=d.length?`도전과제 ${d.length}개 달성`:'게임에서 도전과제를 깨면 여기에 모여. REIN SLOTS, 크레 키우기, 작은 행성에서 벌 수 있어';
+  $('uni-t').textContent=d.length?`도전과제 ${d.length}개 달성`:'게임에서 도전과제를 깨면 여기에 모여. 어느 게임에서든 벌 수 있어';
   $('uni-log').innerHTML=d.slice(0,8).map(([k,v])=>`<li class="px"><span>${esc((GAMES.find(g=>g[0]===k.split(':')[0])||[0,'기타'])[1])}</span><b>${esc(String(v.n))}</b><em>+${+v.c||0}</em></li>`).join('');
 }
 wallet(); addEventListener('storage',()=>setTimeout(wallet)); addEventListener('pageshow',wallet); document.addEventListener('visibilitychange',wallet);
