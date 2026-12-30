@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0d0822">
+<title>크레 키우기 · KCM UNIVERSE</title>
+<meta name="description" content="진짜 크레스티드 게코를 그대로 옮긴 3D 육성 게임">
+<link rel="icon" href="icon.png">
+<link rel="apple-touch-icon" href="icon.png">
+<meta property="og:title" content="크레 키우기">
+<meta property="og:description" content="진짜 크레스티드 게코를 그대로 옮긴 3D 육성 게임">
+<meta property="og:image" content="https://ccccmkk.github.io/kcmuniverse/gecko/og.jpg">
+<link rel="preload" href="gecko.bin" as="fetch" crossorigin>
+<link rel="stylesheet" href="style.css">
+<script type="importmap">{"imports":{"three":"./three.module.min.js"}}</script>
+</head>
+<body>
+<canvas id="view" aria-label="사육장 안의 크레스티드 게코. 끌면 돌려 보고, 톡 누르면 부른다"></canvas>
+<header>
+  <div id="card" class="px">
+    <button id="b-name" aria-label="이름 바꾸기"><strong id="nm"></strong><small id="sub"></small></button>
+    <div id="bars"></div>
+  </div>
+  <div id="top"><a href="https://ccccmkk.github.io/kcmuniverse/" class="px" aria-label="KCM UNIVERSE로 돌아가기">나가기</a><button id="b-uni" class="px" aria-label="유니코인과 도전과제"><i></i><span id="uni-n">0</span></button></div>
+</header>
+<aside>
+  <button id="b-cam" class="px" aria-label="카메라 바꾸기"><i></i></button>
+  <button id="b-lamp" class="px" aria-label="불 켜고 끄기"><i></i></button>
+  <button id="b-dot" class="px" aria-label="3D 도트 모드"><i></i></button>
+  <button id="b-snd" class="px" aria-label="소리"><i></i></button>
+</aside>
+<p id="toast" class="px" role="status" hidden></p>
+<footer>
+  <button id="b-food" class="px"><i></i>슈퍼푸드</button>
+  <button id="b-bug" class="px"><i></i>귀뚜라미</button>
+  <button id="b-mist" class="px"><i></i>분무</button>
+  <button id="b-pet" class="px"><i></i>쓰담</button>
+</footer>
+<dialog id="dlg" class="px"><form id="nform"><h1>이름을 지어 줘</h1><input id="name" class="px" maxlength="10" autocomplete="off" aria-label="개코 이름" placeholder="열 글자까지"><button class="px gold">이 이름으로</button></form></dialog>
+<dialog id="book" class="px"><h1>도전과제</h1><ul id="goals"></ul><button class="px gold">닫기</button></dialog>
+<div id="load"><p>크레 깨우는 중</p><div class="bar"><u id="pb"></u></div></div>
+<script src="uni.js"></script>
+<script type="module" src="main.js"></script>
+</body>
+</html>

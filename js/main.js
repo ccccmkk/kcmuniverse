@@ -3,8 +3,9 @@ const $=id=>document.getElementById(id);
 const esc=s=>s.replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const calm=matchMedia('(prefers-reduced-motion: reduce)');
 
-// 게임을 추가하려면 여기에 한 줄 넣고 img/이름.png(64x64)를 두면 된다
+// 게임을 추가하려면 여기에 한 줄 넣고 img/이름.png(64x64)를 두면 된다. 다섯째 칸은 주소가 이름과 다를 때만 쓴다
 const GAMES=[
+  ['gecko','크레 키우기','3D 육성','진짜 크레스티드 게코를 그대로 옮겼다. 이름을 짓고 밥을 주고, 벽 타고 사냥하는 걸 구경한다','gecko/'],
   ['rein','REIN SLOTS','슬롯 RPG','캐릭터를 골라 릴을 돌리고, 딴 코인으로 몬스터를 잡으며 끝없는 층을 오른다'],
   ['rogd','던전 오디세이','텍스트 RPG','30층 지하 던전의 바닥까지 내려간다'],
   ['clicker','쿠키 클리커','방치형','쿠키를 굽고 남의 쿠키도 훔친다'],
@@ -12,13 +13,13 @@ const GAMES=[
   ['kkodle','꼬들','단어 퍼즐','여섯 자모로 된 오늘의 단어를 맞힌다'],
   ['charts','SIGNALLAB','도구','주식 차트와 지표를 그려 본다'],
 ];
-$('planets').innerHTML=GAMES.map(([id,name,kind,desc])=>`<li><a href="https://ccccmkk.github.io/${id}/"><img src="img/${id}.png" width="128" height="128" alt=""><b>${name}</b><small>${kind}</small><span>${desc}</span></a></li>`).join('');
+$('planets').innerHTML=GAMES.map(([id,name,kind,desc,url])=>`<li><a href="${url||`https://ccccmkk.github.io/${id}/`}"><img src="img/${id}.png" width="128" height="128" alt=""><b>${name}</b><small>${kind}</small><span>${desc}</span></a></li>`).join('');
 
 // 공용 지갑: 게임에서 깬 도전과제와 유니코인. 다른 탭에서 벌어도 바로 바뀐다
 function wallet(){
   const d=Object.entries(UNI.state.done).sort((a,b)=>b[1].t-a[1].t);
   $('uni-n').textContent=UNI.balance.toLocaleString();
-  $('uni-t').textContent=d.length?`도전과제 ${d.length}개 달성`:'게임에서 도전과제를 깨면 여기에 모여. 지금은 REIN SLOTS에서 벌고 쓸 수 있어';
+  $('uni-t').textContent=d.length?`도전과제 ${d.length}개 달성`:'게임에서 도전과제를 깨면 여기에 모여. REIN SLOTS와 크레 키우기에서 벌 수 있어';
   $('uni-log').innerHTML=d.slice(0,8).map(([k,v])=>`<li class="px"><span>${esc((GAMES.find(g=>g[0]===k.split(':')[0])||[0,'기타'])[1])}</span><b>${esc(String(v.n))}</b><em>+${+v.c||0}</em></li>`).join('');
 }
 wallet(); addEventListener('storage',()=>setTimeout(wallet)); addEventListener('pageshow',wallet); document.addEventListener('visibilitychange',wallet);
