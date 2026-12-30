@@ -1,5 +1,5 @@
-@font-face{font-family:Galmuri;src:url(../fonts/Galmuri11.woff2) format('woff2');font-weight:400;font-display:swap}
-@font-face{font-family:Galmuri;src:url(../fonts/Galmuri11-Bold.woff2) format('woff2');font-weight:700;font-display:swap}
+@font-face{font-family:Galmuri;src:url(../fonts/Galmuri11.woff2?v=71c9d67c) format('woff2');font-weight:400;font-display:swap}
+@font-face{font-family:Galmuri;src:url(../fonts/Galmuri11-Bold.woff2?v=8f996f93) format('woff2');font-weight:700;font-display:swap}
 :root{--bg:#0d0822;--panel:#1a0f3e;--line:#43228a;--text:#f1ecff;--dim:#b3a6d9;--gold:#ffd93c;--lo:#c77a14;--ink:#0a0418;--red:#d92b3a;--sky:#7fdcff}
 *{box-sizing:border-box;margin:0;min-width:0;-webkit-tap-highlight-color:transparent}
 html{scroll-padding-top:70px;background:var(--bg)}
@@ -87,3 +87,5 @@ footer{color:var(--dim);font-size:14px;padding-top:50px;text-align:center}
 #sheet-go .si{width:64px;height:64px;background-size:320px 64px;background-position-x:calc(var(--i)*-64px)}
 #sheet-go>:hover .si,#sheet-go>:active .si{transform:translateY(-4px)}
 #sheet-x{min-height:46px;width:100%;margin-top:14px;cursor:pointer;--f:#2a1760;--b:var(--line)}
+#sheet-t:focus{outline:0}
+#planets .ver{white-space:nowrap;font-size:13px;color:#8f80bd;margin-top:8px;min-height:21px}

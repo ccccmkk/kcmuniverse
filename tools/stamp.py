@@ -6,5 +6,5 @@ h=lambda p:hashlib.md5(open(p,'rb').read()).hexdigest()[:8]
 def stamp(f,pat,base=''):
     s=open(f,encoding='utf8').read(); n=re.sub(pat,lambda m:f'{m[1]}?v={h(os.path.normpath(base+m[1]))}',s)
     if n!=s: open(f,'w',encoding='utf8').write(n)
-stamp('css/style.css',r'(\.\./img/share\.png)(?:\?v=\w+)?','css/')
+stamp('css/style.css',r'(\.\./(?:img/share\.png|fonts/[\w-]+\.woff2))(?:\?v=\w+)?','css/')
 stamp('index.html',r'(?<=")((?:css|js)/[\w.-]+\.(?:css|js))(?:\?v=\w+)?')

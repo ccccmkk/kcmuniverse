@@ -14,7 +14,7 @@ const GAMES=[
   ['kkodle','꼬들','단어 퍼즐','여섯 자모로 된 오늘의 단어를 여섯 번 안에 맞힌다'],
   ['charts','SIGNALLAB','도구','주식 차트와 지표를 그려 본다'],
 ];
-$('planets').innerHTML=GAMES.map(([id,name,kind,desc,url])=>`<li><a href="${url||`https://ccccmkk.github.io/${id}/`}"><img src="img/${id}.png" width="128" height="128" alt=""><i class="live" data-g="${id}" hidden></i><b>${name}</b><small>${kind}</small><span>${desc}</span></a></li>`).join('');
+$('planets').innerHTML=GAMES.map(([id,name,kind,desc,url])=>`<li><a href="${url||`https://ccccmkk.github.io/${id}/`}"><img src="img/${id}.png" width="128" height="128" alt=""><i class="live" data-g="${id}" hidden></i><b>${name}</b><small>${kind}</small><span>${desc}</span><time class="ver" data-g="${id}"></time></a></li>`).join('');
 
 // 지금 접속 중인 사람 수. 서버가 답하지 않으면 아무것도 띄우지 않는다
 LIVE.watch(n=>{
