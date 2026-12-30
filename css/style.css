@@ -73,7 +73,7 @@ footer{color:var(--dim);font-size:14px;padding-top:50px;text-align:center}
 @media(max-width:420px){nav{gap:4px;padding-inline:8px}nav a{font-size:15px}}
 
 /* 공유 */
-.si{display:block;flex:none;width:32px;height:32px;background:url(../img/share.png) calc(var(--i)*-32px) 0/160px 32px;image-rendering:pixelated}
+.si{display:block;flex:none;width:32px;height:32px;background:url(../img/share.png?v=ee9278b1) calc(var(--i)*-32px) 0/160px 32px;image-rendering:pixelated}
 #share{display:flex;align-items:center;gap:8px;margin:18px auto 14px;min-height:50px;padding:2px 20px 4px 14px;cursor:pointer}
 #share:active{transform:translateY(3px)}
 #sheet{--b:var(--gold);color:var(--text);margin:auto;width:min(420px,calc(100vw - 38px));padding:20px 16px;text-align:center}
