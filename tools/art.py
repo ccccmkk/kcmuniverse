@@ -73,7 +73,15 @@ def chart():
     for x,t,b,c in((15,18,30,RED),(22,12,26,GRN),(29,15,23,RED),(36,7,21,GRN),(43,3,19,GRN)):
         d.rectangle((x+1,t-3,x+2,b+3),fill=GRY[3]); d.rectangle((x-1,t,x+4,b),fill=c[3]); d.rectangle((x-1,t,x-1,b),fill=c[4]); d.rectangle((x+4,t,x+4,b),fill=c[1])
     a=np.array(im); outl(a); return a
-P=dict(rogd=dungeon(),rein=slots(),clicker=cookie(),tycoon=food(),kkodle=words(),charts=chart())
+def island():
+    a=new(); m,nx,ny,nz,l=globe(20,31,40); paint(a,m,NAVY,l); s=blob(m,nx,ny,nz,6,.44,21)|(m&(ny<-.62)); paint(a,blob(m,nx,ny,nz,6,.5,21)|(m&(ny<-.52)),hx('6b4a2a a8783c d9a85c f0cc84 fbe6b0'),l); paint(a,s,GRN,l)
+    d=ImageDraw.Draw(im:=Image.fromarray(a)); W=(247,238,218); R=(229,72,77); D=(176,52,66); S=(201,184,168)
+    for y in range(6,25): # 등대탑: 아래로 갈수록 넓고 빨강과 흰색이 번갈아
+        w=2+(y-6)//5; c=((y-6)//4)%2; d.line((31-w,y,31+w,y),fill=R if c else W); d.line((31+w-1,y,31+w,y),fill=D if c else S)
+    d.rectangle((28,3,34,5),fill=(255,216,74)); d.rectangle((27,2,35,2),fill=D); d.rectangle((29,0,33,1),fill=R); d.rectangle((26,6,36,6),fill=D)
+    for x,y,r in((17,23,4),(21,21,3),(43,22,4),(47,25,3)): d.ellipse((x-r,y-r,x+r,y+r),fill=GRN[1]); d.ellipse((x-r,y-r,x+r-2,y+r-2),fill=GRN[2]); d.point((x-1,y-r+1),fill=GRN[4]); d.line((x,y+r,x,y+r+2),fill=BRN[1])
+    a=np.array(im); outl(a); return a
+P=dict(rogd=dungeon(),rein=slots(),clicker=cookie(),tycoon=food(),kkodle=words(),charts=chart(),planet=island())
 os.makedirs('img',exist_ok=True)
 for k,a in P.items(): Image.fromarray(a).save(f'img/{k}.png')
 # 시연실 캐릭터 32x32: 기사 대기, 기사 베기, 허수아비 슬라임
@@ -121,6 +129,6 @@ if len(sys.argv)>1:
         im=Image.fromarray(P[k]); og.alpha_composite(im,(-8+i*48,[62,54,60,52,62][i]))
     text('KCM UNIVERSE',3,2,YEL[3],YEL[1]); text('게임 포털 · 기법 도감',38,1,(255,255,255)); og.resize((1200,630),0).convert('RGB').save('og-image.png',optimize=True)
 if os.path.isdir('/tmp/k'):
-    c=Image.new('RGBA',(6*64,64+32),(13,8,34,255))
+    c=Image.new('RGBA',(7*64,64+32),(13,8,34,255))
     for i,a in enumerate(P.values()): c.alpha_composite(Image.fromarray(a),(i*64,0))
     c.alpha_composite(sh,(0,64)); c.alpha_composite(ic.resize((32,32),0),(110,64)); c=c.resize((1152,288),0); o=Image.new('RGB',(1200,930)); o.paste(c.convert('RGB'),(0,0)); o.paste(Image.open('og-image.png').convert('RGB'),(0,295)); o.save('/tmp/k/art.png')

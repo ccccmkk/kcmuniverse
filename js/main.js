@@ -6,6 +6,7 @@ const calm=matchMedia('(prefers-reduced-motion: reduce)');
 // 게임을 추가하려면 여기에 한 줄 넣고 img/이름.png(64x64)를 두면 된다. 다섯째 칸은 주소가 이름과 다를 때만 쓴다
 const GAMES=[
   ['gecko','크레 키우기','3D 육성','진짜 크레스티드 게코를 그대로 옮겼다. 이름을 짓고 밥을 주고, 벽 타고 사냥하는 걸 구경한다','gecko/'],
+  ['planet','작은 행성','3D 오픈월드','걷고 기어오르고 날고, 아무거나 붙여 탈것을 만든다. 여섯 명까지 같은 행성에서 만난다'],
   ['rein','REIN SLOTS','슬롯 RPG','캐릭터를 골라 릴을 돌리고, 딴 코인으로 몬스터를 잡으며 끝없는 층을 오른다'],
   ['rogd','던전 오디세이','텍스트 RPG','30층 지하 던전의 바닥까지 내려간다'],
   ['clicker','쿠키 클리커','방치형','쿠키를 굽고 남의 쿠키도 훔친다'],
@@ -19,7 +20,7 @@ $('planets').innerHTML=GAMES.map(([id,name,kind,desc,url])=>`<li><a href="${url|
 function wallet(){
   const d=Object.entries(UNI.state.done).sort((a,b)=>b[1].t-a[1].t);
   $('uni-n').textContent=UNI.balance.toLocaleString();
-  $('uni-t').textContent=d.length?`도전과제 ${d.length}개 달성`:'게임에서 도전과제를 깨면 여기에 모여. REIN SLOTS와 크레 키우기에서 벌 수 있어';
+  $('uni-t').textContent=d.length?`도전과제 ${d.length}개 달성`:'게임에서 도전과제를 깨면 여기에 모여. REIN SLOTS, 크레 키우기, 작은 행성에서 벌 수 있어';
   $('uni-log').innerHTML=d.slice(0,8).map(([k,v])=>`<li class="px"><span>${esc((GAMES.find(g=>g[0]===k.split(':')[0])||[0,'기타'])[1])}</span><b>${esc(String(v.n))}</b><em>+${+v.c||0}</em></li>`).join('');
 }
 wallet(); addEventListener('storage',()=>setTimeout(wallet)); addEventListener('pageshow',wallet); document.addEventListener('visibilitychange',wallet);
